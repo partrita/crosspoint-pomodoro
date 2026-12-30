@@ -1,0 +1,13 @@
+{
+  "name": "pomodoro",
+  "title": "Pomodoro Timer",
+  "description": "Focus 25 minutes, rest 5, repeat. A simple Pomodoro timer for CrossPoint e-readers.",
+  "author": "partrita",
+  "version": "1.0.0",
+  "mount": "settings",
+  "files": [
+    "manifest.json",
+    "plugin.js",
+    "README.md"
+  ]
+}
