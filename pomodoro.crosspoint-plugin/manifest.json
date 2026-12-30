@@ -1,9 +1,9 @@
 {
   "name": "pomodoro",
   "title": "Pomodoro Timer",
-  "description": "Focus 25 minutes, rest 5, repeat. A simple Pomodoro timer for CrossPoint e-readers.",
+  "description": "Focus 25 minutes, rest 5, repeat. A visual Pomodoro timer for Xteink X3, X4 and X4 Pro (CrossPoint).",
   "author": "partrita",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mount": "settings",
   "files": [
     "manifest.json",

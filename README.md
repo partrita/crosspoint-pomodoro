@@ -6,7 +6,7 @@
 
 **English** | [한국어](README_ko.md)
 
-A Pomodoro timer plugin for CrossPoint e-readers (Xteink X4/X3 and others).
+A Pomodoro timer plugin for CrossPoint e-readers — **Xteink X3, X4, X4 Pro**.
 25 minutes of focus, 5 minutes of rest, a 15-minute long break every 4 sessions.
 
 Works as a browser WebUI plugin (`plugin.js`): open the plugin page in your phone or computer
@@ -34,7 +34,7 @@ Then enable **Settings → Connectivity → Plugins** and open **Plugins** from 
 | Short break | 5 min |
 | Long break (after every 4th focus) | 15 min |
 
-- Start / Pause / Reset / Skip, plus a Web Audio chime when a phase ends.
+- Start / Pause / Reset / Skip, with a high-contrast on-screen banner and tab-title alert when a phase ends (no audio — e-readers have no speakers).
 - Deadlines use the device clock (`Date.now()`), so browser throttling does not drift.
 - State is saved in `localStorage` and restored when the page reloads.
 - High-contrast, black-and-white layout suited to e-ink screens.

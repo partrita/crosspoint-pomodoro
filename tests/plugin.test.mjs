@@ -82,6 +82,8 @@ test('plugin registers with CrossPoint.registerPlugin and avoids innerHTML', () 
   const src = fs.readFileSync(path.join(PAYLOAD, 'plugin.js'), 'utf8');
   assert.ok(!/\.innerHTML\s*=/.test(src));
   assert.ok(!/\bfetch\s*\(/.test(src));
+  assert.ok(!/AudioContext/.test(src));
+  assert.ok(src.includes('pomodoro-banner'));
   const sandbox = { globalThis: {}, console, Date, Math, JSON, Number, String, Array, Object };
   sandbox.globalThis = sandbox;
   let registered = null;
@@ -89,4 +91,53 @@ test('plugin registers with CrossPoint.registerPlugin and avoids innerHTML', () 
   vm.createContext(sandbox);
   vm.runInContext(src, sandbox);
   assert.equal(typeof registered, 'function');
+});
+
+test('phase completion shows a visible banner instead of playing audio', () => {
+  const src = fs.readFileSync(path.join(PAYLOAD, 'plugin.js'), 'utf8');
+  let now = 1_000_000;
+  function makeEl(tag) {
+    return {
+      tagName: tag, className: '', textContent: '', value: 0, max: 0, children: [], listeners: {},
+      append(...n) { this.children.push(...n); },
+      appendChild(n) { this.children.push(n); },
+      replaceChildren(...n) { this.children = n; },
+      addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
+    };
+  }
+  const head = makeEl('head');
+  const container = makeEl('div');
+  const mem = new Map();
+  const sandbox = {
+    document: {
+      createElement: makeEl,
+      getElementById: (id) => head.children.find((n) => n.id === id) ?? null,
+      head, title: '',
+    },
+    localStorage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) },
+    Date: { now: () => now },
+    Math, JSON, Number, String, Array, Object,
+    setInterval: (fn) => { sandbox.tickFn = fn; return 1; }, setTimeout: () => 1, console,
+  };
+  sandbox.globalThis = sandbox;
+  sandbox.CrossPoint = { registerPlugin: (fn) => { sandbox.mounted = fn; } };
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox);
+
+  sandbox.mounted(container, { name: 'pomodoro' });
+  const card = container.children[0];
+  const banner = card.children[0];
+  assert.equal(banner.className, 'pomodoro-banner');
+
+  const toggle = card.children[5].children[0];
+  toggle.listeners.click.forEach((fn) => fn());
+  now += 25 * 60_000;
+  sandbox.tickFn();
+  assert.match(banner.className, /show/);
+  assert.match(banner.textContent, /Focus complete/);
+  assert.match(sandbox.document.title, /^! /);
+
+  toggle.listeners.click.forEach((fn) => fn());
+  sandbox.tickFn();
+  assert.equal(banner.className, 'pomodoro-banner');
 });

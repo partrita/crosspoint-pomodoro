@@ -1,11 +1,11 @@
 # Pomodoro Timer
 
-A simple Pomodoro timer for CrossPoint e-readers (Xteink X4/X3 and others).
+A simple Pomodoro timer for CrossPoint e-readers — **Xteink X3, X4, X4 Pro**.
 
 - **Focus**: 25 minutes
 - **Short break**: 5 minutes
 - **Long break**: 15 minutes, after every 4 focus sessions
-- **Start / Pause / Reset / Skip**, audio chime at the end of each phase
+- **Start / Pause / Reset / Skip**, with a high-contrast on-screen banner and tab-title alert when a phase ends (no audio needed — e-readers have no speakers)
 - Survives a page reload while the browser page stays open
 
 ## Install

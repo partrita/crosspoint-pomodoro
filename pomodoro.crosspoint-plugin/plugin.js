@@ -63,32 +63,6 @@
     return true;
   }
 
-  function chime() {
-    try {
-      const Ctx = root.AudioContext || root.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const notes = [660, 880, 660];
-      notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const t = ctx.currentTime + i * 0.18;
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.17);
-      });
-      setTimeout(() => ctx.close(), 900);
-    } catch (_) {
-      // Audio is optional; e-readers may have no audio output.
-    }
-  }
-
   function mount(container, api) {
     const storage = root.localStorage;
     let state = loadState(storage) || {
@@ -98,9 +72,18 @@
       deadline: 0,
       completedFocus: 0,
     };
+    let notice = '';
 
-    if (state.status === 'running' && tick(state, Date.now())) chime();
-    else if (state.status === 'running') state.remaining = state.deadline - Date.now();
+    // E-readers have no audio: announce phase changes visually and in the tab title.
+    function announce(finishedPhase) {
+      const message = finishedPhase === 'focus'
+        ? 'Focus complete — ' + LABELS[state.phase] + ' started'
+        : 'Break over — Focus started';
+      notice = message;
+      document.title = '! ' + message;
+    }
+
+    if (state.status === 'running') state.remaining = state.deadline - Date.now();
 
     function el(tag, className, text) {
       const node = document.createElement(tag);
@@ -110,6 +93,7 @@
     }
 
     const card = el('div', 'pomodoro');
+    const banner = el('div', 'pomodoro-banner');
     const phase = el('div', 'pomodoro-phase');
     const clock = el('div', 'pomodoro-clock');
     const progress = el('progress', 'pomodoro-progress');
@@ -122,13 +106,15 @@
     const dots = el('div', 'pomodoro-dots');
 
     controls.append(toggle, reset, skip);
-    card.append(phase, clock, progress, status, controls, dots);
+    card.append(banner, phase, clock, progress, status, controls, dots);
     container.replaceChildren(card);
 
     const style = document.createElement('style');
     style.id = 'pomodoro-plugin-style';
     style.textContent = [
       '.pomodoro{max-width:420px;margin:1em auto;font-family:system-ui,sans-serif;color:#000;text-align:center}',
+      '.pomodoro-banner{display:none;padding:.6em;margin-bottom:.8em;border:2px solid #000;background:#000;color:#fff;font-weight:700}',
+      '.pomodoro-banner.show{display:block}',
       '.pomodoro-phase{font-size:1.1rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}',
       '.pomodoro-clock{font-size:4.5rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;margin:.15em 0}',
       '.pomodoro-progress{display:block;width:100%;height:10px;accent-color:#000}',
@@ -143,16 +129,18 @@
     if (!document.getElementById('pomodoro-plugin-style')) document.head.appendChild(style);
 
     function render(now) {
-      const left = remainingMs(state, now);
+      const finishedPhase = state.phase;
       const finished = tick(state, now);
       if (finished) {
-        chime();
+        announce(finishedPhase);
         state.status = 'running';
         state.deadline = now + DURATIONS[state.phase];
         state.remaining = DURATIONS[state.phase];
       }
-      const remaining = remainingMs(state, now);
+      const remaining = state.status === 'running' ? Math.max(0, state.deadline - now) : state.remaining;
       const total = DURATIONS[state.phase];
+      banner.textContent = notice;
+      banner.className = notice ? 'pomodoro-banner show' : 'pomodoro-banner';
       phase.textContent = LABELS[state.phase];
       clock.textContent = formatTime(remaining);
       progress.value = Math.max(0, Math.min(1, 1 - remaining / total));
@@ -160,9 +148,8 @@
       status.textContent = state.status === 'running' ? 'Focus on your book.' : state.status === 'paused' ? 'Paused' : 'Ready when you are.';
       const inCycle = state.completedFocus % CYCLE;
       dots.replaceChildren(...Array.from({ length: CYCLE }, (_, i) => el('span', i < inCycle ? 'done' : '')));
-      document.title = formatTime(remaining) + ' · ' + LABELS[state.phase];
+      document.title = notice ? '! ' + notice : formatTime(remaining) + ' · ' + LABELS[state.phase];
       saveState(storage, state);
-      return left;
     }
 
     function startOrPause() {
@@ -193,6 +180,9 @@
       render(now);
     }
 
+    for (const button of [toggle, reset, skip]) {
+      button.addEventListener('click', () => { notice = ''; });
+    }
     toggle.addEventListener('click', startOrPause);
     reset.addEventListener('click', resetTimer);
     skip.addEventListener('click', skipTimer);
